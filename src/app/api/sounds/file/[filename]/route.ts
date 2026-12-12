@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { resolveUploadFile } from '@/lib/storage/server-fs';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,9 +23,9 @@ export async function GET(
     const filename = params.filename;
     // Security check: no path traversal
     const safeName = path.basename(filename);
-    const filePath = path.join(process.cwd(), 'public', 'uploads', safeName);
+    const filePath = resolveUploadFile(safeName);
 
-    if (!fs.existsSync(filePath)) {
+    if (!filePath) {
       return new NextResponse('File not found', { status: 404 });
     }
 

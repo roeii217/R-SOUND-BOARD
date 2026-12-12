@@ -3,17 +3,10 @@ import fs from 'fs';
 import path from 'path';
 import { getDefaultSounds, DEFAULT_CATEGORIES } from '@/lib/presets/default-sounds';
 import { broadcastToRoom } from '@/lib/realtime/relay-store';
+import { getRoomStorageDir } from '@/lib/storage/server-fs';
 import { Sound } from '@/lib/types/soundboard';
 
 export const dynamic = 'force-dynamic';
-
-function getRoomStorageDir(): string {
-  const dir = path.join(process.cwd(), 'public', 'uploads', 'rooms');
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  return dir;
-}
 
 function getRoomCustomSounds(roomId: string): Sound[] {
   try {
