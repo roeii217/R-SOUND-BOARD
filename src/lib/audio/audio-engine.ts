@@ -21,6 +21,11 @@ export class AudioEngine {
   private playbackMode: PlaybackMode = 'polyphonic';
   private pttSourceNode: MediaStreamAudioSourceNode | null = null;
   private pttGainNode: GainNode | null = null;
+  private onNeedsUnlockCallback: (() => void) | null = null;
+
+  public setOnNeedsUnlock(cb: (() => void) | null): void {
+    this.onNeedsUnlockCallback = cb;
+  }
 
   public static getInstance(): AudioEngine {
     if (!AudioEngine.instance) {
@@ -51,11 +56,24 @@ export class AudioEngine {
     return this.ctx;
   }
 
-  public async resume(): Promise<void> {
+  public async resume(): Promise<boolean> {
     const ctx = this.init();
     if (ctx.state === 'suspended') {
-      await ctx.resume();
+      try {
+        // Race resume() with a short timeout so remote playback never hangs if blocked by Autoplay Policy
+        await Promise.race([
+          ctx.resume(),
+          new Promise<void>((resolve) => setTimeout(resolve, 150)),
+        ]);
+      } catch {
+        // Ignore resume rejection
+      }
     }
+    if (ctx.state === 'suspended') {
+      this.onNeedsUnlockCallback?.();
+      return false;
+    }
+    return true;
   }
 
   public setVolume(vol: number): void {
@@ -199,7 +217,12 @@ export class AudioEngine {
       audio.onended = () => {
         this.fallbackAudios = this.fallbackAudios.filter((a) => a !== instance);
       };
-      audio.play().catch((e) => console.warn('HTML Audio play error:', e));
+      audio.play().catch((e) => {
+        console.warn('HTML Audio play error:', e);
+        if (e && (e.name === 'NotAllowedError' || String(e).includes('interact'))) {
+          this.onNeedsUnlockCallback?.();
+        }
+      });
     } catch (e) {
       console.warn('Fallback audio failed:', e);
     }

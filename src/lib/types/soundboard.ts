@@ -1,4 +1,5 @@
 export type PlaybackMode = 'polyphonic' | 'restart' | 'solo';
+export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
 export interface RoomConfig {
   volume: number;
@@ -55,6 +56,7 @@ export interface DevicePresence {
 }
 
 export interface PlaySoundMessage {
+  eventId?: string;
   soundId: string;
   audioUrl: string;
   name: string;
@@ -67,20 +69,24 @@ export interface PlaySoundMessage {
 }
 
 export interface CancelScheduledMessage {
+  eventId?: string;
   scheduleId: string;
 }
 
 export interface StopSoundMessage {
+  eventId?: string;
   soundId?: string;
   all?: boolean;
 }
 
 export interface VolumeMessage {
+  eventId?: string;
   volume: number;
   isMuted: boolean;
 }
 
 export interface SoundboardSyncMessage {
+  eventId?: string;
   sounds: Sound[];
   categories: Category[];
 }

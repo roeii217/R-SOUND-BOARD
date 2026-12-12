@@ -1,43 +1,76 @@
 'use client';
 
 import React from 'react';
-import { Square, Plus, Volume2, VolumeX } from 'lucide-react';
+import { Square, Volume2, VolumeX, RefreshCw } from 'lucide-react';
+import { ConnectionStatus } from '../../lib/types/soundboard';
 
 interface ControllerHeaderProps {
   roomId: string;
   isConnected: boolean;
+  hasHost?: boolean;
+  connectionStatus?: ConnectionStatus;
   playOnPhone: boolean;
   onTogglePlayOnPhone: () => void;
   onStopAll: () => void;
   onOpenAddModal: () => void;
+  onReconnect?: () => void;
 }
 
 export function ControllerHeader({
   roomId,
   isConnected,
+  hasHost = false,
+  connectionStatus = 'connecting',
   playOnPhone,
   onTogglePlayOnPhone,
   onStopAll,
-  onOpenAddModal,
+  onReconnect,
 }: ControllerHeaderProps) {
+  let dotColor = 'bg-amber-400 animate-pulse';
+  let statusText = 'Connecting...';
+  let badgeClass = 'text-amber-300 bg-amber-500/10 border-amber-500/30';
+
+  if (connectionStatus === 'disconnected') {
+    dotColor = 'bg-red-500 animate-ping';
+    statusText = 'Offline';
+    badgeClass = 'text-red-300 bg-red-500/10 border-red-500/30';
+  } else if (connectionStatus === 'reconnecting') {
+    dotColor = 'bg-amber-400 animate-ping';
+    statusText = 'Reconnecting...';
+    badgeClass = 'text-amber-300 bg-amber-500/10 border-amber-500/30';
+  } else if (hasHost || isConnected) {
+    dotColor = 'bg-emerald-400 shadow-[0_0_8px_#34d399]';
+    statusText = 'PC Connected';
+    badgeClass = 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30';
+  } else if (connectionStatus === 'connected') {
+    dotColor = 'bg-amber-400';
+    statusText = 'Waiting for PC';
+    badgeClass = 'text-amber-300 bg-amber-500/10 border-amber-500/30';
+  }
+
   return (
     <header className="sticky top-0 z-40 w-full bg-zinc-950/95 border-b border-zinc-800 backdrop-blur-md px-3.5 py-2.5 pt-[max(10px,env(safe-area-inset-top))]">
-      <div className="max-w-md mx-auto flex items-center justify-between">
-        {/* Left: Clean Brand & Live Connection Dot */}
-        <div className="flex items-center gap-2">
-          <span
-            className={`w-2 h-2 rounded-full ${
-              isConnected ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-amber-400'
-            }`}
-          />
-          <span className="font-bold text-sm text-zinc-100 tracking-tight">EchoBoard</span>
-          <span className="text-[10px] font-mono text-zinc-400 bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800">
+      <div className="max-w-md mx-auto flex items-center justify-between gap-2">
+        {/* Left: Brand, Room & Live Connection Pill */}
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-bold text-sm text-zinc-100 tracking-tight shrink-0">EchoBoard</span>
+          <span className="text-[10px] font-mono text-zinc-400 bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800 shrink-0">
             {roomId}
           </span>
+          <button
+            type="button"
+            onClick={onReconnect}
+            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-semibold transition-all active:scale-95 truncate ${badgeClass}`}
+            title="Tap to refresh connection"
+          >
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} />
+            <span className="truncate">{statusText}</span>
+            {connectionStatus !== 'connected' && <RefreshCw className="w-2.5 h-2.5 animate-spin shrink-0" />}
+          </button>
         </div>
 
         {/* Right: Phone Speaker Toggle & Big Red STOP Button */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {/* Toggle Phone Sound */}
           <button
             type="button"
